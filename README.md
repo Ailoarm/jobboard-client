@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JobBoard Client
 
-## Getting Started
+Frontend for a job board platform, built with **Next.js 16** (App Router), **TypeScript**, and **Tailwind CSS**. Server Components for public/SEO pages, Client Components for interactive dashboards.
 
-First, run the development server:
+> Frontend half of a decoupled full-stack project. Backend repo: **[jobboard-api](https://github.com/Ailoarm/jobboard-api)** (Laravel 11 REST API).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+**Live App:** [jobboard.ailoa.my.id](https://jobboard.ailoa.my.id)
+
+---
+
+## Architecture
+
+Frontend and backend deploy independently. Next.js is hosted on **Vercel** (edge CDN, auto-deploy on push); it talks to a Laravel API running on a home server exposed via **Cloudflare Tunnel**.
+
+```mermaid
+flowchart LR
+    U[Browser] -->|HTTPS| V[Next.js on Vercel]
+    V -->|REST / Bearer token| CF[Cloudflare Edge]
+    CF -->|Cloudflare Tunnel| HS[Home Server]
+    HS --> L[Laravel 11 API]
+    L --> DB[(MySQL)]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Rendering strategy**
+- **Server Components** — home, job list, job detail: data fetched server-side for SEO and fast first paint.
+- **Client Components** — auth forms, dashboards, filters: need state, `useSearchParams`, or file upload.
+- **Middleware** — `middleware.ts` reads an auth cookie server-side to redirect before render.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech Stack
 
-## Learn More
+| Concern | Tech |
+|---------|------|
+| Framework | Next.js 16 (App Router), React |
+| Language | TypeScript |
+| Styling | Tailwind CSS |
+| State | Zustand (`persist`) |
+| Forms | React Hook Form + Zod |
+| HTTP | Axios (interceptors for Bearer token) |
+| Deploy | Vercel |
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Features
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Auth** — register (employer/jobseeker), login, logout; token stored in both `localStorage` (for Axios) and cookie (for middleware).
+- **Public** — browse published jobs with search, filters (type/category/location), and URL-based pagination; job detail pages.
+- **Jobseeker** — apply with CV upload, dashboard with application history + status, editable profile.
+- **Employer** — dashboard with stats, create/edit/delete jobs, view applicants and update their status.
 
-## Deploy on Vercel
+Key routes, auth flow, and Next.js 16 breaking-change notes: **[FRONTEND_NOTES.md](FRONTEND_NOTES.md)**.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local Setup
+
+```bash
+npm install
+echo "NEXT_PUBLIC_API_URL=http://localhost:8000/api" > .env.local
+npm run dev                   # http://localhost:3000
+```
+
+Backend must be running (see [jobboard-api](https://github.com/Ailoarm/jobboard-api)).
+
+### Environment
+
+| Variable | Description |
+|----------|-------------|
+| `NEXT_PUBLIC_API_URL` | Base URL of the Laravel API (e.g. `https://jobboard-api.ailoa.my.id/api`) |
+
+### Demo Accounts
+
+| Email | Password | Role |
+|-------|----------|------|
+| employer@demo.com | password | Employer |
+| jobseeker@demo.com | password | Jobseeker |
